@@ -22,8 +22,7 @@ Built as a weekend side project by Mujahed. Target audience: Arabic and English 
 | **React** | 19 | Bundled with Next.js 16 |
 | **react-markdown** | 10 | Renders the AI-returned markdown CV in the browser result panel |
 | **@tailwindcss/typography** | 0.5 | `prose` classes for nicely typeset markdown output |
-| **Groq API** | via `openai` SDK | See "Anthropic API situation" below. Uses `llama-3.1-8b-instant` |
-| **openai SDK** | 6 | Used as a compatibility shim to talk to Groq's OpenAI-compatible endpoint |
+| **Anthropic SDK** | 0.92 | Calls Claude Haiku 5.5 (see "AI Model" below) |
 
 ---
 
@@ -33,7 +32,7 @@ Built as a weekend side project by Mujahed. Target audience: Arabic and English 
 |---|---|---|
 | Paste job description | **Done** | Textarea, validated |
 | Paste CV text | **Done** | Textarea only — file upload was removed (see below) |
-| AI tailoring via API | **Done** | Calls Groq → llama-3.1-8b-instant |
+| AI tailoring via API | **Done** | Calls Claude Haiku 5.5 |
 | Result display (markdown) | **Done** | ReactMarkdown with prose classes |
 | Copy to clipboard | **Done** | Button in result header bar |
 | Download as PDF | **Done** | Custom `mdToHtml` renderer + `window.open` + print dialog |
@@ -85,15 +84,9 @@ The prompt was rewritten many times to stop the model from:
 
 ---
 
-## Anthropic API Situation
+## AI Model
 
-The original plan was to use **Claude (claude-sonnet-4-6)** via the Anthropic API. This is reflected in `.env.local.example` which still references `ANTHROPIC_API_KEY`, and in the memory files that describe the project as using `claude-sonnet-4-6`.
-
-**What happened:** The Anthropic API credits ran out / there is a billing issue. A support ticket was filed. No resolution yet as of 2026-05-01.
-
-**Current workaround:** The app now calls **Groq** (`api.groq.com/openai/v1`) using the OpenAI SDK pointed at Groq's base URL, running `llama-3.1-8b-instant`. The env variable is `GROQ_API_KEY`.
-
-**When Anthropic credits are restored:** Switch `route.ts` back to the Anthropic SDK (`anthropic` package), replace the `openai` client with `Anthropic`, and change the model to `claude-sonnet-4-6`. The prompt can stay the same — it was written for Claude anyway.
+The app calls **Claude Haiku 5.5** (`claude-haiku-5-5`) through the Anthropic SDK in `app/api/tailor/route.ts`, using `ANTHROPIC_API_KEY`. It used Claude Sonnet 4.5 until 2026-12-11; Haiku 5.5 costs about a tenth as much per token. (Earlier, while Anthropic billing was unavailable, it ran on Groq with `llama-3.1-8b-instant`; that code is gone.)
 
 ---
 
@@ -137,7 +130,7 @@ npm run dev
 ## Key Files
 
 - `app/page.tsx` — entire UI: form, result display, PDF download logic, `mdToHtml` renderer
-- `app/api/tailor/route.ts` — POST handler; reads `GROQ_API_KEY`, calls Groq via OpenAI SDK
+- `app/api/tailor/route.ts` — POST handler; reads `ANTHROPIC_API_KEY`, calls Claude Haiku 5.5
 - `next.config.ts` — minimal config (`serverExternalPackages` is currently empty)
 - `.env.local` — `GROQ_API_KEY` (gitignored)
 - `.env.local.example` — template (commit, but replace real keys with placeholders)
