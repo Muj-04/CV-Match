@@ -98,7 +98,7 @@ ${cvText.trim()}`;
   try {
     const message = await client.messages.create({
       model: "claude-haiku-5-5",
-      max_tokens: 4096,
+      max_tokens: 8192,
       messages: [
         {
           role: "user",
@@ -107,7 +107,17 @@ ${cvText.trim()}`;
       ]
     });
 
-    const result = message.content[0].type === "text" ? message.content[0].text : "";
+    // The reply can hold several blocks (Haiku 5.5 may think before it
+    // answers), so join every text block instead of reading only the first.
+    const result = message.content
+      .map((block) => (block.type === "text" ? block.text : ""))
+      .join("")
+      .trim();
+    if (!result) {
+      const blocks = message.content.map((block) => block.type).join(",") || "none";
+      console.error(`Empty AI reply: stop_reason=${message.stop_reason} blocks=${blocks}`);
+      return NextResponse.json({ error: "The AI didn't send a CV back. Please try again." }, { status: 502 });
+    }
 
     try {
       const { createClient } = await import('@supabase/supabase-js');
